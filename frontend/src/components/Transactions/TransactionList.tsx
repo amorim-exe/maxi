@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Button, Form, Modal, Table, Alert } from 'react-bootstrap';
-import { Transaction, TransactionForm, TransactionType, Person, Category } from '../../types';
+import { Transaction, TransactionForm, TransactionType, Person, Category, TransactionDto, PersonDto, CategoryDto } from '../../types';
 import { transactionsService, personsService, categoriesService } from '../../services/api';
 
 /**
@@ -8,11 +8,11 @@ import { transactionsService, personsService, categoriesService } from '../../se
  * Permite criar, listar, editar e excluir transações com validação de regras de negócio
  */
 const TransactionList: React.FC = () => {
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [transactions, setTransactions] = useState<TransactionDto[]>([]);
   const [persons, setPersons] = useState<Person[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [showModal, setShowModal] = useState(false);
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [editingTransaction, setEditingTransaction] = useState<TransactionDto | null>(null);
   const [formData, setFormData] = useState<TransactionForm>({
     description: '',
     amount: 0,
@@ -55,7 +55,7 @@ const TransactionList: React.FC = () => {
   /**
    * Abre o modal para criar ou editar uma transação
    */
-  const handleShowModal = (transaction?: Transaction) => {
+  const handleShowModal = (transaction?: TransactionDto) => {
     if (transaction) {
       setEditingTransaction(transaction);
       setFormData({
@@ -173,7 +173,7 @@ const TransactionList: React.FC = () => {
   /**
    * Exclui uma transação
    */
-  const handleDelete = async (transaction: Transaction) => {
+  const handleDelete = async (transaction: TransactionDto) => {
     if (window.confirm(`Tem certeza que deseja excluir a transação "${transaction.description}"?`)) {
       try {
         await transactionsService.delete(transaction.id);
@@ -294,8 +294,8 @@ const TransactionList: React.FC = () => {
                       {getTypeDescription(transaction.type)}
                     </span>
                   </td>
-                  <td>{transaction.person?.name || `ID: ${transaction.personId}`}</td>
-                  <td>{transaction.category?.description || `ID: ${transaction.categoryId}`}</td>
+                  <td>{transaction.person?.name || 'Pessoa não encontrada'}</td>
+                  <td>{transaction.category?.description || 'Categoria não encontrada'}</td>
                   <td>{formatDate(transaction.createdAt)}</td>
                   <td>
                     <Button

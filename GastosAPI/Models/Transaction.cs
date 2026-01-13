@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using GastosAPI.Models;
+
 namespace GastosAPI.Models
 {
     /// <summary>
@@ -44,7 +47,9 @@ namespace GastosAPI.Models
         /// <summary>
         /// Referência para a pessoa associada a esta transação.
         /// Navegação do Entity Framework para acessar dados da pessoa.
+        /// Ignorada na serialização para evitar ciclo de referência.
         /// </summary>
+        [JsonIgnore]
         public Person Person { get; set; } = null!;
 
         /// <summary>
@@ -56,7 +61,9 @@ namespace GastosAPI.Models
         /// <summary>
         /// Referência para a categoria associada a esta transação.
         /// Navegação do Entity Framework para acessar dados da categoria.
+        /// Ignorada na serialização para evitar ciclo de referência.
         /// </summary>
+        [JsonIgnore]
         public Category Category { get; set; } = null!;
     }
 }

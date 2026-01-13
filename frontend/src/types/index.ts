@@ -103,3 +103,28 @@ export interface TransactionForm {
   personId: number;
   categoryId: number;
 }
+
+// Interfaces DTO para respostas da API
+export interface PersonDto {
+  id: number;
+  name: string;
+  age: number;
+}
+
+export interface CategoryDto {
+  id: number;
+  description: string;
+  purpose: CategoryPurpose;
+}
+
+export interface TransactionDto {
+  id: number;
+  description: string;
+  amount: number;
+  type: TransactionType;
+  createdAt: string;
+  personId: number;
+  person: PersonDto;
+  categoryId: number;
+  category: CategoryDto;
+}

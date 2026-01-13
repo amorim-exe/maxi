@@ -3,13 +3,18 @@ import {
   Person,
   Category,
   Transaction,
-  PersonReport,
-  CategoryReport,
-  PersonTotals,
-  GeneralSummary,
+  TransactionType,
+  CategoryPurpose,
   PersonForm,
   CategoryForm,
-  TransactionForm
+  TransactionForm,
+  PersonDto,
+  CategoryDto,
+  TransactionDto,
+  GeneralSummary,
+  PersonTotals,
+  CategoryReport,
+  PersonReport
 } from '../types';
 
 // Configuração base do Axios para comunicação com a API
@@ -117,16 +122,16 @@ export const transactionsService = {
   /**
    * Obtém todas as transações cadastradas
    */
-  getAll: async (): Promise<Transaction[]> => {
-    const response = await api.get<Transaction[]>('/transactions');
+  getAll: async (): Promise<TransactionDto[]> => {
+    const response = await api.get<TransactionDto[]>('/transactions');
     return response.data;
   },
 
   /**
    * Obtém uma transação específica pelo ID
    */
-  getById: async (id: number): Promise<Transaction> => {
-    const response = await api.get<Transaction>(`/transactions/${id}`);
+  getById: async (id: number): Promise<TransactionDto> => {
+    const response = await api.get<TransactionDto>(`/transactions/${id}`);
     return response.data;
   },
 

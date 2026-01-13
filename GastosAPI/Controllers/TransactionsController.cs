@@ -29,7 +29,7 @@ namespace GastosAPI.Controllers
         /// </summary>
         /// <returns>Retorna uma lista de transações com informações completas de pessoa e categoria.</returns>
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Transaction>>> GetTransactions()
+        public async Task<ActionResult<IEnumerable<TransactionDto>>> GetTransactions()
         {
             var transactions = await _context.Transactions
                 .Include(t => t.Person)
@@ -37,7 +37,30 @@ namespace GastosAPI.Controllers
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
             
-            return Ok(transactions);
+            var transactionDtos = transactions.Select(t => new TransactionDto
+            {
+                Id = t.Id,
+                Description = t.Description,
+                Amount = t.Amount,
+                Type = t.Type,
+                CreatedAt = t.CreatedAt,
+                PersonId = t.PersonId,
+                Person = new PersonDto
+                {
+                    Id = t.Person.Id,
+                    Name = t.Person.Name,
+                    Age = t.Person.Age
+                },
+                CategoryId = t.CategoryId,
+                Category = new CategoryDto
+                {
+                    Id = t.Category.Id,
+                    Description = t.Category.Description,
+                    Purpose = t.Category.Purpose
+                }
+            }).ToList();
+            
+            return Ok(transactionDtos);
         }
 
         /// <summary>
@@ -46,7 +69,7 @@ namespace GastosAPI.Controllers
         /// <param name="id">Identificador único da transação.</param>
         /// <returns>Retorna os dados da transação se encontrada, ou NotFound se não existir.</returns>
         [HttpGet("{id}")]
-        public async Task<ActionResult<Transaction>> GetTransaction(int id)
+        public async Task<ActionResult<TransactionDto>> GetTransaction(int id)
         {
             var transaction = await _context.Transactions
                 .Include(t => t.Person)
@@ -58,62 +81,95 @@ namespace GastosAPI.Controllers
                 return NotFound($"Transação com ID {id} não encontrada.");
             }
 
-            return Ok(transaction);
+            var transactionDto = new TransactionDto
+            {
+                Id = transaction.Id,
+                Description = transaction.Description,
+                Amount = transaction.Amount,
+                Type = transaction.Type,
+                CreatedAt = transaction.CreatedAt,
+                PersonId = transaction.PersonId,
+                Person = new PersonDto
+                {
+                    Id = transaction.Person.Id,
+                    Name = transaction.Person.Name,
+                    Age = transaction.Person.Age
+                },
+                CategoryId = transaction.CategoryId,
+                Category = new CategoryDto
+                {
+                    Id = transaction.Category.Id,
+                    Description = transaction.Category.Description,
+                    Purpose = transaction.Category.Purpose
+                }
+            };
+
+            return Ok(transactionDto);
         }
 
         /// <summary>
         /// Cria uma nova transação no sistema com validação das regras de negócio.
         /// </summary>
-        /// <param name="transaction">Dados da transação a ser criada.</param>
+        /// <param name="transactionDto">Dados da transação a ser criada.</param>
         /// <returns>Retorna a transação criada com seu ID gerado.</returns>
         [HttpPost]
-        public async Task<ActionResult<Transaction>> CreateTransaction(Transaction transaction)
+        public async Task<ActionResult<Transaction>> CreateTransaction(CreateTransactionDto transactionDto)
         {
             // Validações básicas
-            if (string.IsNullOrWhiteSpace(transaction.Description))
+            if (string.IsNullOrWhiteSpace(transactionDto.Description))
             {
                 return BadRequest("A descrição da transação é obrigatória.");
             }
 
-            if (transaction.Description.Length > 500)
+            if (transactionDto.Description.Length > 500)
             {
                 return BadRequest("A descrição da transação não pode ter mais de 500 caracteres.");
             }
 
-            if (transaction.Amount <= 0)
+            if (transactionDto.Amount <= 0)
             {
                 return BadRequest("O valor da transação deve ser um número positivo.");
             }
 
             // Verificar se a pessoa existe
-            var person = await _context.Persons.FindAsync(transaction.PersonId);
+            var person = await _context.Persons.FindAsync(transactionDto.PersonId);
             if (person == null)
             {
-                return BadRequest($"Pessoa com ID {transaction.PersonId} não encontrada.");
+                return BadRequest($"Pessoa com ID {transactionDto.PersonId} não encontrada.");
             }
 
             // Verificar se a categoria existe
-            var category = await _context.Categories.FindAsync(transaction.CategoryId);
+            var category = await _context.Categories.FindAsync(transactionDto.CategoryId);
             if (category == null)
             {
-                return BadRequest($"Categoria com ID {transaction.CategoryId} não encontrada.");
+                return BadRequest($"Categoria com ID {transactionDto.CategoryId} não encontrada.");
             }
 
             // REGRA DE NEGÓCIO: Menores de 18 anos só podem ter despesas
-            if (person.Age < 18 && transaction.Type == TransactionType.Income)
+            if (person.Age < 18 && transactionDto.Type == TransactionType.Income)
             {
                 return BadRequest("Menores de 18 anos só podem registrar despesas.");
             }
 
             // REGRA DE NEGÓCIO: Validar compatibilidade entre tipo da transação e finalidade da categoria
-            if (!IsCategoryCompatible(transaction.Type, category.Purpose))
+            if (!IsCategoryCompatible(transactionDto.Type, category.Purpose))
             {
-                return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transaction.Type}'.");
+                return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transactionDto.Type}'.");
             }
 
             try
             {
-                transaction.CreatedAt = DateTime.Now;
+                // Criar a entidade Transaction a partir do DTO
+                var transaction = new Transaction
+                {
+                    Description = transactionDto.Description,
+                    Amount = transactionDto.Amount,
+                    Type = transactionDto.Type,
+                    PersonId = transactionDto.PersonId,
+                    CategoryId = transactionDto.CategoryId,
+                    CreatedAt = DateTime.Now
+                };
+
                 _context.Transactions.Add(transaction);
                 await _context.SaveChangesAsync();
 
@@ -133,62 +189,70 @@ namespace GastosAPI.Controllers
         /// Atualiza os dados de uma transação existente com validação das regras de negócio.
         /// </summary>
         /// <param name="id">Identificador único da transação a ser atualizada.</param>
-        /// <param name="transaction">Novos dados da transação.</param>
+        /// <param name="transactionDto">Novos dados da transação.</param>
         /// <returns>Retorna NoContent se a atualização for bem-sucedida, ou erro caso contrário.</returns>
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateTransaction(int id, Transaction transaction)
+        public async Task<IActionResult> UpdateTransaction(int id, UpdateTransactionDto transactionDto)
         {
-            if (id != transaction.Id)
-            {
-                return BadRequest("ID da transação não corresponde ao ID da requisição.");
-            }
-
             // Validações básicas
-            if (string.IsNullOrWhiteSpace(transaction.Description))
+            if (string.IsNullOrWhiteSpace(transactionDto.Description))
             {
                 return BadRequest("A descrição da transação é obrigatória.");
             }
 
-            if (transaction.Description.Length > 500)
+            if (transactionDto.Description.Length > 500)
             {
                 return BadRequest("A descrição da transação não pode ter mais de 500 caracteres.");
             }
 
-            if (transaction.Amount <= 0)
+            if (transactionDto.Amount <= 0)
             {
                 return BadRequest("O valor da transação deve ser um número positivo.");
             }
 
+            // Verificar se a transação existe
+            var existingTransaction = await _context.Transactions.FindAsync(id);
+            if (existingTransaction == null)
+            {
+                return NotFound($"Transação com ID {id} não encontrada.");
+            }
+
             // Verificar se a pessoa existe
-            var person = await _context.Persons.FindAsync(transaction.PersonId);
+            var person = await _context.Persons.FindAsync(transactionDto.PersonId);
             if (person == null)
             {
-                return BadRequest($"Pessoa com ID {transaction.PersonId} não encontrada.");
+                return BadRequest($"Pessoa com ID {transactionDto.PersonId} não encontrada.");
             }
 
             // Verificar se a categoria existe
-            var category = await _context.Categories.FindAsync(transaction.CategoryId);
+            var category = await _context.Categories.FindAsync(transactionDto.CategoryId);
             if (category == null)
             {
-                return BadRequest($"Categoria com ID {transaction.CategoryId} não encontrada.");
+                return BadRequest($"Categoria com ID {transactionDto.CategoryId} não encontrada.");
             }
 
             // REGRA DE NEGÓCIO: Menores de 18 anos só podem ter despesas
-            if (person.Age < 18 && transaction.Type == TransactionType.Income)
+            if (person.Age < 18 && transactionDto.Type == TransactionType.Income)
             {
                 return BadRequest("Menores de 18 anos só podem registrar despesas.");
             }
 
             // REGRA DE NEGÓCIO: Validar compatibilidade entre tipo da transação e finalidade da categoria
-            if (!IsCategoryCompatible(transaction.Type, category.Purpose))
+            if (!IsCategoryCompatible(transactionDto.Type, category.Purpose))
             {
-                return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transaction.Type}'.");
+                return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transactionDto.Type}'.");
             }
-
-            _context.Entry(transaction).State = EntityState.Modified;
 
             try
             {
+                // Atualizar os dados da transação existente
+                existingTransaction.Description = transactionDto.Description;
+                existingTransaction.Amount = transactionDto.Amount;
+                existingTransaction.Type = transactionDto.Type;
+                existingTransaction.PersonId = transactionDto.PersonId;
+                existingTransaction.CategoryId = transactionDto.CategoryId;
+
+                _context.Entry(existingTransaction).State = EntityState.Modified;
                 await _context.SaveChangesAsync();
                 return NoContent();
             }

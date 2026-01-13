@@ -1,0 +1,139 @@
+.modern-person-list {
+  min-height: 100vh;
+}
+
+.person-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.person-card {
+  padding: 1.5rem;
+  text-align: center;
+  transition: all 0.3s ease;
+  cursor: default;
+}
+
+.person-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+}
+
+.person-avatar {
+  margin-bottom: 1rem;
+}
+
+.avatar-circle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 auto;
+}
+
+.person-info {
+  margin-bottom: 1rem;
+}
+
+.person-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin-bottom: 0.5rem;
+}
+
+.person-age {
+  color: #64748b;
+  font-size: 0.875rem;
+  margin-bottom: 0.25rem;
+}
+
+.person-transactions {
+  font-size: 0.75rem;
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.person-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+.empty-state {
+  padding: 4rem 2rem;
+}
+
+.empty-state svg {
+  opacity: 0.5;
+}
+
+.empty-state h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  color: #64748b;
+  margin-bottom: 1.5rem;
+}
+
+.modern-modal .modal-dialog {
+  max-width: 500px;
+}
+
+.modal-header-modern {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 1.5rem;
+  background: #f8fafc;
+}
+
+.modal-header-modern .modal-title {
+  font-weight: 600;
+  color: #1e293b;
+}
+
+.modal-body-modern {
+  padding: 1.5rem;
+}
+
+.modal-footer-modern {
+  border-top: 1px solid #e2e8f0;
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+}
+
+@media (max-width: 768px) {
+  .person-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .person-card {
+    padding: 1rem;
+  }
+  
+  .avatar-circle {
+    width: 48px;
+    height: 48px;
+    font-size: 1.25rem;
+  }
+  
+  .person-name {
+    font-size: 1rem;
+  }
+  
+  .modern-modal .modal-dialog {
+    margin: 1rem;
+    max-width: none;
+  }
+}

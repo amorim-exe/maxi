@@ -203,3 +203,4 @@ D:\Projetos\gastos\GastosAPI\obj\Debug\net10.0\refint\GastosAPI.dll
 D:\Projetos\gastos\GastosAPI\obj\Debug\net10.0\GastosAPI.pdb
 D:\Projetos\gastos\GastosAPI\obj\Debug\net10.0\GastosAPI.genruntimeconfig.cache
 D:\Projetos\gastos\GastosAPI\obj\Debug\net10.0\ref\GastosAPI.dll
+D:\Projetos\gastos\GastosAPI\obj\Debug\net10.0\GastosAPI.sourcelink.json

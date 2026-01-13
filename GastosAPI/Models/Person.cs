@@ -1,3 +1,6 @@
+using System.Text.Json.Serialization;
+using GastosAPI.Models;
+
 namespace GastosAPI.Models
 {
     /// <summary>
@@ -25,7 +28,9 @@ namespace GastosAPI.Models
         /// <summary>
         /// Coleção de transações associadas a esta pessoa.
         /// Configurada para exclusão em cascata - ao deletar uma pessoa, todas as suas transações são removidas.
+        /// Ignorada na serialização para evitar ciclo de referência.
         /// </summary>
+        [JsonIgnore]
         public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
     }
 }
