@@ -5,29 +5,17 @@ using GastosAPI.Models;
 
 namespace GastosAPI.Controllers
 {
-    /// <summary>
-    /// Controller responsável pelo gerenciamento de transações no sistema.
-    /// Fornece endpoints para criação e listagem de transações com validação de regras de negócio.
-    /// </summary>
     [Route("api/[controller]")]
     [ApiController]
     public class TransactionsController : ControllerBase
     {
         private readonly ApplicationDbContext _context;
 
-        /// <summary>
-        /// Construtor que injeta o contexto do banco de dados.
-        /// </summary>
-        /// <param name="context">Contexto do Entity Framework para acesso aos dados.</param>
         public TransactionsController(ApplicationDbContext context)
         {
             _context = context;
         }
 
-        /// <summary>
-        /// Lista todas as transações cadastradas no sistema.
-        /// </summary>
-        /// <returns>Retorna uma lista de transações com informações completas de pessoa e categoria.</returns>
         [HttpGet]
         public async Task<ActionResult<IEnumerable<TransactionDto>>> GetTransactions()
         {
@@ -36,7 +24,7 @@ namespace GastosAPI.Controllers
                 .Include(t => t.Category)
                 .OrderByDescending(t => t.CreatedAt)
                 .ToListAsync();
-            
+
             var transactionDtos = transactions.Select(t => new TransactionDto
             {
                 Id = t.Id,
@@ -59,15 +47,10 @@ namespace GastosAPI.Controllers
                     Purpose = t.Category.Purpose
                 }
             }).ToList();
-            
+
             return Ok(transactionDtos);
         }
 
-        /// <summary>
-        /// Busca uma transação específica pelo seu identificador.
-        /// </summary>
-        /// <param name="id">Identificador único da transação.</param>
-        /// <returns>Retorna os dados da transação se encontrada, ou NotFound se não existir.</returns>
         [HttpGet("{id}")]
         public async Task<ActionResult<TransactionDto>> GetTransaction(int id)
         {
@@ -107,15 +90,9 @@ namespace GastosAPI.Controllers
             return Ok(transactionDto);
         }
 
-        /// <summary>
-        /// Cria uma nova transação no sistema com validação das regras de negócio.
-        /// </summary>
-        /// <param name="transactionDto">Dados da transação a ser criada.</param>
-        /// <returns>Retorna a transação criada com seu ID gerado.</returns>
         [HttpPost]
         public async Task<ActionResult<Transaction>> CreateTransaction(CreateTransactionDto transactionDto)
         {
-            // Validações básicas
             if (string.IsNullOrWhiteSpace(transactionDto.Description))
             {
                 return BadRequest("A descrição da transação é obrigatória.");
@@ -131,27 +108,23 @@ namespace GastosAPI.Controllers
                 return BadRequest("O valor da transação deve ser um número positivo.");
             }
 
-            // Verificar se a pessoa existe
             var person = await _context.Persons.FindAsync(transactionDto.PersonId);
             if (person == null)
             {
                 return BadRequest($"Pessoa com ID {transactionDto.PersonId} não encontrada.");
             }
 
-            // Verificar se a categoria existe
             var category = await _context.Categories.FindAsync(transactionDto.CategoryId);
             if (category == null)
             {
                 return BadRequest($"Categoria com ID {transactionDto.CategoryId} não encontrada.");
             }
 
-            // REGRA DE NEGÓCIO: Menores de 18 anos só podem ter despesas
             if (person.Age < 18 && transactionDto.Type == TransactionType.Income)
             {
                 return BadRequest("Menores de 18 anos só podem registrar despesas.");
             }
 
-            // REGRA DE NEGÓCIO: Validar compatibilidade entre tipo da transação e finalidade da categoria
             if (!IsCategoryCompatible(transactionDto.Type, category.Purpose))
             {
                 return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transactionDto.Type}'.");
@@ -159,7 +132,6 @@ namespace GastosAPI.Controllers
 
             try
             {
-                // Criar a entidade Transaction a partir do DTO
                 var transaction = new Transaction
                 {
                     Description = transactionDto.Description,
@@ -173,7 +145,6 @@ namespace GastosAPI.Controllers
                 _context.Transactions.Add(transaction);
                 await _context.SaveChangesAsync();
 
-                // Carregar os dados relacionados para o retorno
                 await _context.Entry(transaction).Reference(t => t.Person).LoadAsync();
                 await _context.Entry(transaction).Reference(t => t.Category).LoadAsync();
 
@@ -185,16 +156,9 @@ namespace GastosAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Atualiza os dados de uma transação existente com validação das regras de negócio.
-        /// </summary>
-        /// <param name="id">Identificador único da transação a ser atualizada.</param>
-        /// <param name="transactionDto">Novos dados da transação.</param>
-        /// <returns>Retorna NoContent se a atualização for bem-sucedida, ou erro caso contrário.</returns>
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateTransaction(int id, UpdateTransactionDto transactionDto)
         {
-            // Validações básicas
             if (string.IsNullOrWhiteSpace(transactionDto.Description))
             {
                 return BadRequest("A descrição da transação é obrigatória.");
@@ -210,34 +174,29 @@ namespace GastosAPI.Controllers
                 return BadRequest("O valor da transação deve ser um número positivo.");
             }
 
-            // Verificar se a transação existe
-            var existingTransaction = await _context.Transactions.FindAsync(id);
-            if (existingTransaction == null)
+            var transaction = await _context.Transactions.FindAsync(id);
+            if (transaction == null)
             {
                 return NotFound($"Transação com ID {id} não encontrada.");
             }
 
-            // Verificar se a pessoa existe
             var person = await _context.Persons.FindAsync(transactionDto.PersonId);
             if (person == null)
             {
                 return BadRequest($"Pessoa com ID {transactionDto.PersonId} não encontrada.");
             }
 
-            // Verificar se a categoria existe
             var category = await _context.Categories.FindAsync(transactionDto.CategoryId);
             if (category == null)
             {
                 return BadRequest($"Categoria com ID {transactionDto.CategoryId} não encontrada.");
             }
 
-            // REGRA DE NEGÓCIO: Menores de 18 anos só podem ter despesas
             if (person.Age < 18 && transactionDto.Type == TransactionType.Income)
             {
                 return BadRequest("Menores de 18 anos só podem registrar despesas.");
             }
 
-            // REGRA DE NEGÓCIO: Validar compatibilidade entre tipo da transação e finalidade da categoria
             if (!IsCategoryCompatible(transactionDto.Type, category.Purpose))
             {
                 return BadRequest($"A categoria '{category.Description}' não pode ser usada para transações do tipo '{transactionDto.Type}'.");
@@ -245,15 +204,15 @@ namespace GastosAPI.Controllers
 
             try
             {
-                // Atualizar os dados da transação existente
-                existingTransaction.Description = transactionDto.Description;
-                existingTransaction.Amount = transactionDto.Amount;
-                existingTransaction.Type = transactionDto.Type;
-                existingTransaction.PersonId = transactionDto.PersonId;
-                existingTransaction.CategoryId = transactionDto.CategoryId;
+                transaction.Description = transactionDto.Description;
+                transaction.Amount = transactionDto.Amount;
+                transaction.Type = transactionDto.Type;
+                transaction.PersonId = transactionDto.PersonId;
+                transaction.CategoryId = transactionDto.CategoryId;
 
-                _context.Entry(existingTransaction).State = EntityState.Modified;
+                _context.Entry(transaction).State = EntityState.Modified;
                 await _context.SaveChangesAsync();
+
                 return NoContent();
             }
             catch (DbUpdateConcurrencyException)
@@ -273,11 +232,6 @@ namespace GastosAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Exclui uma transação do sistema.
-        /// </summary>
-        /// <param name="id">Identificador único da transação a ser excluída.</param>
-        /// <returns>Retorna NoContent se a exclusão for bem-sucedida, ou NotFound se a transação não existir.</returns>
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTransaction(int id)
         {
@@ -300,9 +254,6 @@ namespace GastosAPI.Controllers
             }
         }
 
-        /// <summary>
-        /// Lista todas as transações de uma pessoa específica.
-        /// </summary>
         /// <param name="personId">Identificador único da pessoa.</param>
         /// <returns>Retorna uma lista de transações da pessoa especificada.</returns>
         [HttpGet("person/{personId}")]

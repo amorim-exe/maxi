@@ -23,7 +23,6 @@ const TransactionList: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Carregar dados ao montar o componente
   useEffect(() => {
     loadData();
   }, []);
@@ -52,9 +51,6 @@ const TransactionList: React.FC = () => {
     }
   };
 
-  /**
-   * Abre o modal para criar ou editar uma transação
-   */
   const handleShowModal = (transaction?: TransactionDto) => {
     if (transaction) {
       setEditingTransaction(transaction);
@@ -79,9 +75,6 @@ const TransactionList: React.FC = () => {
     setError(null);
   };
 
-  /**
-   * Fecha o modal
-   */
   const handleCloseModal = () => {
     setShowModal(false);
     setEditingTransaction(null);
@@ -94,9 +87,6 @@ const TransactionList: React.FC = () => {
     });
   };
 
-  /**
-   * Manipula a mudança nos campos do formulário
-   */
   const handleInputChange = (e: React.ChangeEvent<any>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -154,10 +144,8 @@ const TransactionList: React.FC = () => {
       }
 
       if (editingTransaction) {
-        // Atualizar transação existente
         await transactionsService.update(editingTransaction.id, formData);
       } else {
-        // Criar nova transação
         await transactionsService.create(formData);
       }
 
@@ -170,9 +158,6 @@ const TransactionList: React.FC = () => {
     }
   };
 
-  /**
-   * Exclui uma transação
-   */
   const handleDelete = async (transaction: TransactionDto) => {
     if (window.confirm(`Tem certeza que deseja excluir a transação "${transaction.description}"?`)) {
       try {
@@ -202,16 +187,11 @@ const TransactionList: React.FC = () => {
     }
   };
 
-  /**
-   * Retorna a descrição do tipo da transação
-   */
+
   const getTypeDescription = (type: TransactionType): string => {
     return type === TransactionType.Income ? 'Receita' : 'Despesa';
   };
 
-  /**
-   * Formata valor monetário
-   */
   const formatCurrency = (value: number): string => {
     return new Intl.NumberFormat('pt-BR', {
       style: 'currency',
@@ -219,16 +199,10 @@ const TransactionList: React.FC = () => {
     }).format(value);
   };
 
-  /**
-   * Formata data
-   */
   const formatDate = (dateString: string): string => {
     return new Date(dateString).toLocaleDateString('pt-BR');
   };
 
-  /**
-   * Filtra categorias compatíveis com o tipo selecionado
-   */
   const getCompatibleCategories = () => {
     if (!formData.type) return categories;
     
@@ -321,7 +295,6 @@ const TransactionList: React.FC = () => {
         </Table>
       )}
 
-      {/* Modal para criar/editar transação */}
       <Modal show={showModal} onHide={handleCloseModal} size="lg">
         <Modal.Header closeButton>
           <Modal.Title>
